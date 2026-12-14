@@ -7,7 +7,7 @@
   </a>
 </p>
 
-<p align="center"><b>Get found by AI.</b> A free business directory your AI assistant can search.</p>
+<p align="center"><img src="assets/echo-hello.svg" alt="Echo, the TellTheAI parrot" width="44" align="absmiddle"> <b>Get found by AI.</b> A free business directory your AI assistant can search.</p>
 
 <p align="center">
   <a href="https://telltheai.com/health"><img alt="Server status" src="https://img.shields.io/website?url=https%3A%2F%2Ftelltheai.com%2Fhealth&label=server&up_message=healthy&up_color=16a34a&down_message=down&down_color=dc2626&style=flat-square"></a>
@@ -16,12 +16,6 @@
   <a href="docs/how-ranking-works.md"><img alt="Results: organic only" src="https://img.shields.io/badge/results-organic_only-1D4ED8?style=flat-square"></a>
   <a href="#connect-it"><img alt="Search: no account needed" src="https://img.shields.io/badge/search-no_account_needed-1D4ED8?style=flat-square"></a>
   <a href="LICENSE"><img alt="Docs license: CC BY 4.0" src="https://img.shields.io/badge/docs-CC_BY_4.0-0F172A?style=flat-square"></a>
-</p>
-
-<p align="center">
-  <img src="assets/echo-hello.svg" alt="Echo, the TellTheAI parrot, blinking and flapping its wings" width="132">
-  <br>
-  <sub><i>Meet Echo. You ask your assistant, Echo carries the question to TellTheAI and brings back businesses that fit.</i></sub>
 </p>
 
 # TellTheAI MCP server
@@ -121,8 +115,6 @@ Full reference with inputs, outputs, sign-in and rate limits: [docs/mcp-api.md](
 The public tools receive only what the assistant sends for the search (such as the words, city and price), never who is asking. TellTheAI stores no personal data about people who search and does no per-person tracking. Client IP addresses are kept in memory only for rate limiting and are never stored or logged. Full policy: [telltheai.com/privacy](https://telltheai.com/privacy).
 
 ## For businesses
-
-<img src="assets/echo-hold.svg" alt="Echo holding a listing card in its beak" width="110" align="right">
 
 Listing a business is free, on [telltheai.com](https://telltheai.com) or from your own assistant with `submit_listing`. Every new or changed listing is moderated before it appears.
 
