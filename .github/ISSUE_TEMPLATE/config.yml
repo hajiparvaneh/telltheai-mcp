@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: A listing is wrong, or it is your business
+    url: https://telltheai.com/support
+    about: Use "Report or claim this listing" on the listing's page on telltheai.com.
+  - name: Help with your TellTheAI account or listing
+    url: https://telltheai.com/support
+    about: Account, sign-in and listing questions are answered on the website.

@@ -1,0 +1,23 @@
+name: Bug in the MCP tool
+description: A tool call fails, returns something wrong, or a client cannot connect.
+labels: [bug]
+body:
+  - type: dropdown
+    id: client
+    attributes:
+      label: Assistant or MCP client
+      options: [Claude, ChatGPT, Gemini, Cursor, VS Code, Claude Code, Gemini CLI, MCP Inspector, Other]
+    validations:
+      required: true
+  - type: input
+    id: tool
+    attributes:
+      label: Tool
+      placeholder: search, get_listing, list_coverage, submit_listing, …
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+      description: Include the request you sent and the response or error. Leave out tokens, emails and other personal data.
+    validations:
+      required: true
