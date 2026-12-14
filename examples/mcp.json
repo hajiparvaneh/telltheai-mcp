@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "telltheai": {
+      "type": "streamable-http",
+      "url": "https://telltheai.com/mcp"
+    }
+  }
+}
