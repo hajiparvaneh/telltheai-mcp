@@ -12,6 +12,7 @@
 <p align="center">
   <a href="https://telltheai.com/health"><img alt="Server status" src="https://img.shields.io/website?url=https%3A%2F%2Ftelltheai.com%2Fhealth&label=server&up_message=healthy&up_color=16a34a&down_message=down&down_color=dc2626&style=flat-square"></a>
   <a href="https://claude.ai/directory/connectors/telltheai"><img alt="Claude: Community connector" src="https://img.shields.io/badge/Claude-Community_connector-D97757?style=flat-square&logo=claude&logoColor=white"></a>
+  <a href="https://glama.ai/mcp/connectors/com.telltheai/telltheai"><img alt="TellTheAI MCP connector on Glama" src="https://glama.ai/mcp/connectors/com.telltheai/telltheai/badges/score.svg" height="20"></a>
   <a href="docs/mcp-api.md"><img alt="MCP: Streamable HTTP" src="https://img.shields.io/badge/MCP-Streamable_HTTP-1D4ED8?style=flat-square"></a>
   <a href="docs/how-ranking-works.md"><img alt="Results: organic only" src="https://img.shields.io/badge/results-organic_only-1D4ED8?style=flat-square"></a>
   <a href="#connect-it"><img alt="Search: no account needed" src="https://img.shields.io/badge/search-no_account_needed-1D4ED8?style=flat-square"></a>
