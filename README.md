@@ -30,11 +30,28 @@ Search a directory of businesses (restaurants, shops, local services and online 
 
 > The directory is young. It starts with restaurants, and cities without listings return no results. Call `list_coverage` to see which cities and categories have listings.
 
+## List your product with Claude Code, Codex, or Gemini CLI
+
+The [TellTheAI listing skill](skills/telltheai-listing/SKILL.md) prepares a free listing from public product details and gives you a private review link. Your agent can run it with one HTTP request and no MCP connector.
+
+Copy the skill file to the matching path in your product’s project.
+
+| Agent | Project path |
+|---|---|
+| Claude Code | `.claude/skills/telltheai-listing/SKILL.md` |
+| Codex or Gemini CLI | `.agents/skills/telltheai-listing/SKILL.md` |
+
+> Prepare a free TellTheAI listing for my product. Use my public product URL and give me the review link.
+
+Open the link to sign in, check your draft, and submit it for review. See the [launch guide](https://telltheai.com/launch#draft-api) for the HTTP example.
+
 ## Help your users get listed right after launch
 
 Building a starter kit, a launch checklist, or a marketing skill? Give your users a **“List my product”** step. Their agent prepares a free TellTheAI listing and gives them a link to review it. The [launch guide](https://telltheai.com/launch#draft-api) shows how to do it with one HTTP request.
 
 **Built it? Show us.** [Open an integration PR](CONTRIBUTING.md#share-an-integration) with your project link, two sentences about how it works, and how you tested it. If you’d like credit, we’ll list your project on the [partner page](PARTNERS.md) once we’ve reviewed the integration.
+
+Want to add TellTheAI to your launch workflow? [Email info@telltheai.com](mailto:info@telltheai.com).
 
 ## Connect it
 
