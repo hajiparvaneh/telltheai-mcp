@@ -30,6 +30,12 @@ Search a directory of businesses (restaurants, shops, local services and online 
 
 > The directory is young. It starts with restaurants, and cities without listings return no results. Call `list_coverage` to see which cities and categories have listings.
 
+## Help your users get listed right after launch
+
+Building a starter kit, a launch checklist, or a marketing skill? Give your users a **“List my product”** step. Their agent prepares a free TellTheAI listing and gives them a link to review it. The [launch guide](https://telltheai.com/launch#draft-api) shows how to do it with one HTTP request.
+
+**Built it? Show us.** [Open an integration PR](CONTRIBUTING.md#share-an-integration) with your project link, two sentences about how it works, and how you tested it. If you’d like credit, we’ll list your project on the [partner page](PARTNERS.md) once we’ve reviewed the integration.
+
 ## Connect it
 
 ### Claude (claude.ai, desktop, mobile)
