@@ -1,14 +1,13 @@
 # TellTheAI MCP API
 
-Reference for developers and AI agents connecting to TellTheAI. Also on the website at [telltheai.com/developers](https://telltheai.com/developers).
+Reference for developers and AI agents connecting to TellTheAI. Also on the website at [telltheai.com/developers](https://telltheai.com/developers) and summarized for agents at [telltheai.com/llms.txt](https://telltheai.com/llms.txt).
 
 ## Endpoint
 
 - **URL:** `https://telltheai.com/mcp`
-- **Transport:** MCP Streamable HTTP (`POST /mcp` for JSON-RPC requests; `GET /mcp` for server-sent events when supported by the client)
-- **Authentication:** None for searching. `search`, `get_listing`, `list_coverage` and `submission_status` are free and anonymous. Three account tools for businesses (`submit_listing`, `list_my_listings`, `get_my_stats`) act for the business's TellTheAI account, which it connects once through OAuth (see [Account tools and sign-in](#account-tools-and-sign-in)).
-- **Privacy:** The public tools receive the tool parameters only (such as query, city, price and category), never an end-user identity, even when the call carries an access token. Client IP addresses are held in memory only for rate-limit windows and are never stored or logged.
-- **Ranking:** Organic results only, ranked by relevance. Nobody can pay to appear or rank higher. How it works: [how-ranking-works.md](how-ranking-works.md).
+- **Transport:** MCP Streamable HTTP (`POST /mcp` for JSON-RPC requests; the server is stateless, so `GET /mcp` returns HTTP `405 Method Not Allowed` with no server-sent event stream)
+- **Authentication:** None for searching. `search`, `get_listing`, `list_coverage` and `submission_status` are free and anonymous. Nine account tools for businesses (`submit_listing`, `draft_listing`, `update_listing`, `delete_listing`, `confirm_listing_details`, `list_my_listings`, `get_my_stats`, `get_my_account`, `get_my_notifications`) act for the business's TellTheAI account, which it connects once through OAuth (see [Account tools and sign-in](#account-tools-and-sign-in)).
+- **Privacy:** The public tools receive the tool parameters only (such as query, city, price and category), never an end-user identity, even when the call carries an access token (product rule 5). Client IP addresses are held in memory only for rate-limit windows and are never stored or logged.
 
 ## Client configuration
 
@@ -26,22 +25,35 @@ Most MCP clients only need the server URL:
 
 ## Account tools and sign-in
 
+For agents using plain HTTP, `POST /api/agent/listings` prepares the same draft as the `ready` path below. The [launch guide](https://telltheai.com/launch#draft-api) has the request schema and curl example. It returns HTTP 201 and a seven-day confirmation link on success, HTTP 400 with `problems` for invalid fields, or HTTP 429 with `Retry-After` when a shared rate limit is reached. The owner signs in on the website to review and save it.
+
 Businesses can list themselves and follow their listings from their own assistant. These tools need the business's TellTheAI account (the same account as on the website: email link or Google, no password):
 
 | Tool | What it does | Without an account |
 |---|---|---|
 | `submit_listing` | Saves a new listing to the account; it is reviewed before it appears in search. | Returns a `confirmUrl` where the business signs in and saves the listing on the website. |
+| `draft_listing` | Reads a website URL, Google Maps link, or short offer text into a structured draft (saves nothing). | Returns `status: "not_connected"` and the dashboard link. |
+| `update_listing` | Updates an owned listing while keeping its id, stats, and redirecting URLs; changes return to review. | Returns `status: "not_connected"` and the dashboard link. |
+| `delete_listing` | Two-step deletion: previews without `confirm: true`; deletes the listing and its stats with `confirm: true`. | Returns `status: "not_connected"` and the dashboard link. |
+| `confirm_listing_details` | Confirms a published listing is still accurate without changing content or ranking. | Returns `status: "not_connected"` and the dashboard link. |
 | `list_my_listings` | The account's listings and their status. | Returns `status: "not_connected"` and the dashboard link. |
 | `get_my_stats` | The free stats of the last 30 days, by assistant. | Returns `status: "not_connected"` and the dashboard link. |
+| `get_my_account` | The connected email, listing counts by status, and `unreadNotifications`. | Returns `status: "not_connected"` and the dashboard link. |
+| `get_my_notifications` | Up to 10 recent listing notifications (newest first), marking unread ones read. | Returns `status: "not_connected"` and the dashboard link. |
 
 They follow the [MCP authorization spec](https://modelcontextprotocol.io/specification/latest/basic/authorization) (OAuth 2.1), with the sign-in asked for only when one of these tools is called (lazy authentication). `initialize`, `tools/list` and the public tools never need a token.
 
-- **Challenge.** An account tool called without a token answers HTTP `401` with `WWW-Authenticate: Bearer error="invalid_token", error_description="…", resource_metadata="https://telltheai.com/.well-known/oauth-protected-resource/mcp", scope="listings"`. ChatGPT gets a tool error result instead, with the same challenge in `_meta["mcp/www_authenticate"]`, and each tool declares `_meta.securitySchemes` (`noauth` for public tools, `oauth2` with scope `listings` for the account tools; `submit_listing` lists both). Assistants with no known way to answer a challenge (Gemini, Grok, Perplexity, Mistral) get the "without an account" answer instead; its `nextStep` tells the assistant not to promise a sign-in. Gemini signs in when its connector is added, so its calls usually carry a token anyway. An invalid or expired token on an account tool answers `401`; on a public tool the call goes on anonymously.
+- **Challenge.** An account tool called without a token answers HTTP `401` with `WWW-Authenticate: Bearer error="invalid_token", error_description="…", resource_metadata="https://telltheai.com/.well-known/oauth-protected-resource/mcp", scope="listings"`. ChatGPT gets a tool error result instead, with the same challenge in `_meta["mcp/www_authenticate"]`, and each tool declares `_meta.securitySchemes` (`noauth` for public tools, `oauth2` with scope `listings` for the account tools; `submit_listing` lists both). Assistants with no known way to answer a challenge (Grok, Perplexity, Mistral) get the "without an account" answer instead; its `nextStep` tells the assistant not to promise a sign-in. Gemini signs in when its connector is added as a confidential client, and gets an HTTP `401` challenge if its token is missing or expired. An invalid or expired token on an account tool answers `401`; on a public tool the call goes on anonymously.
 - **Protected resource metadata (RFC 9728):** `/.well-known/oauth-protected-resource/mcp` (and `/.well-known/oauth-protected-resource`). Resource `https://telltheai.com/mcp`, authorization server `https://telltheai.com`, scope `listings`.
-- **Authorization server metadata:** `/.well-known/oauth-authorization-server` (RFC 8414) and `/.well-known/openid-configuration`. Authorization code flow with PKCE (`S256` only), refresh tokens (`offline_access`), `iss` in authorization responses (RFC 9207), resource indicators (RFC 8707).
-- **Client registration:** dynamic (RFC 7591) at `POST /oauth/register`. Public clients (`token_endpoint_auth_method: "none"`) by default; `client_secret_basic` and `client_secret_post` are accepted. Redirect URIs must use `https`, a loopback address (`http://localhost:<port>/…`, `http://127.0.0.1:<port>/…`) or an app's own scheme. Clients never used within a day of registering are deleted.
+- **Authorization server metadata:** `/.well-known/oauth-authorization-server` (RFC 8414) and `/.well-known/openid-configuration`. Authorization code flow with PKCE (`S256` only), device authorization grant (RFC 8628, `/oauth/device` and `/oauth/verify`), refresh tokens (`offline_access`), `iss` in authorization responses (RFC 9207), resource indicators (RFC 8707).
+- **Machine-readable discovery:** OpenAPI 3.1 spec at `/openapi.json`, MCP server card at `/.well-known/mcp.json`, and A2A-style agent card at `/.well-known/agent.json`.
+- **Bearer-authenticated REST API:** OAuth access tokens and scoped personal access tokens (`ttai_…`) passed as `Authorization: Bearer …` also authenticate `/api/account/*` (except `/api/account/delete`, `/api/account/api-keys`, and `/api/account/webhooks`), `/api/discovery/*`, and `/api/reports` without browser cookies, website `Origin` headers, or Turnstile on `POST /api/discovery/checks`.
+- **API keys (PATs):** Create, list, and revoke scoped personal access tokens (`ttai_…`) from **Dashboard → Settings → API keys** (`GET/POST/DELETE /api/account/api-keys`, browser session cookie only). Keys store only a SHA-256 hash and a short display prefix (`ttai_XXXXXXXX`), support least-privilege scopes (`listings:read`, `listings:write`, `listings:delete`, `stats:read`, `discovery`), optional expiration (`30`, `90`, `365` days, or never), and up to 20 active keys per account. Use API keys for CI/CD, cron jobs, scripts, and unattended agents; use OAuth 2.1 or Device Flow for interactive assistants.
+- **Webhooks:** Register HTTPS callback URLs in **Dashboard → Settings → Webhooks** (`GET/POST/DELETE /api/account/webhooks`, `POST /api/account/webhooks/{id}/test`, browser session cookie only). Events (`listing_published`, `listing_rejected`, `listing_needs_review`, `listing_first_shown`, `listing_check_details`, `listing_verified`, `listing_draft_ready`, `discovery_report_ready`) are signed with HMAC-SHA256 (`X-TellTheAI-Signature: t=<unix>,v1=<hex>`), guarded against non-public/SSRF addresses, and retried via Hangfire on 429/5xx.
+- **Client registration:** dynamic (RFC 7591) at `POST /oauth/register`. Public clients (`token_endpoint_auth_method: "none"`) by default; `client_secret_basic` and `client_secret_post` are accepted. Device-only clients (`grant_types: ["urn:ietf:params:oauth:grant-type:device_code", "refresh_token"]`) may omit `redirect_uris`. Otherwise redirect URIs must use `https`, a loopback address (`http://localhost:<port>/…`, `http://127.0.0.1:<port>/…`) or an app's own scheme. Clients never used within a day of registering are deleted.
 - **Sign-in and consent:** `/oauth/authorize` sends the business to sign in on the website if needed, then to `/connect`, where it allows or cancels.
 - **Tokens:** access tokens last 1 hour and work only for `https://telltheai.com/mcp` with scope `listings`; refresh tokens come with every connection, whether or not the assistant asks for `offline_access`; they last 90 days, and every refresh returns a new one, so an assistant used at least once every 90 days stays connected. For public clients (Claude, most assistants) the used token is redeemed (rolling tokens); for confidential clients, such as Gemini, it stays valid until it expires, because Google's Connected Apps keep using the first one. Revocation: `POST /oauth/revoke`. Tokens carry only the account id.
+- **Tested live (2026-12-12):** ChatGPT (connector authentication OAuth; "Mixed" keeps search open without sign-in; dynamic client registration, default scope `listings`, OIDC off), Claude (asks to sign in on the first account tool; an existing connector shows "reconnect"), Gemini (signs in when the connector is added, as a confidential client). Grok's "Add MCP Server" takes only a URL and headers, so it gets the "without an account" answers.
 
 ## Tools
 
@@ -58,6 +70,12 @@ Read-only (`readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true
 | `maxPrice` | number | no | Highest acceptable price in the local currency (non-negative). |
 | `category` | string | no | Category slug. |
 | `openNow` | boolean | no | `true` to return only places open at the moment, in their local time. Places whose opening hours cannot be read, or whose time zone is not known, are left out. |
+| `district` | string | no | Neighborhood or district within the city. Example: `"Kreuzberg"`. |
+| `currency` | string | no | Three-letter currency code for `maxPrice`. Example: `"EUR"`. |
+| `limit` | integer | no | Maximum number of results to return, from 1 to 25. Defaults to 10. |
+| `offset` | integer | no | Result offset for pagination, from 0 to 100. Defaults to 0. |
+| `sort` | string | no | Optional result order: `relevance` (default), `open_now` (open places first), or `lowest_price` (no currency conversion, unpriced last). |
+| `language` | string | no | Optional two-letter ISO 639-1 language code to filter listings by detected text language (e.g. `"en"`, `"de"`, `"fr"`). |
 
 **`openNow`** says whether the place is open at the time of the call, read from `openingHours` in the listing's time zone (the one the business chose, or guessed from its city and country). It is left out when the hours cannot be read or the time zone is not known, so a missing value means "not known", never "closed". Hours are read when written as day groups and times, such as `Mon Closed; Tue–Sun 11:00 AM – 10:00 PM` or `Mo–Fr 9–17 Uhr`.
 
@@ -94,7 +112,9 @@ Read-only (`readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true
 }
 ```
 
-Optional fields (`price`, `currency`, `priceUnit`, `openNow`, `city`, `countryCode`, `streetAddress`, `openingHours`, `bookingUrl`, `listingUrl`, `imageUrl`) are omitted or `null` when not provided by the business.
+Optional fields (`price`, `currency`, `priceUnit`, `openNow`, `city`, `district`, `countryCode`, `streetAddress`, `openingHours`, `timeZone`, `weeklyHours`, `lastCheckedAt`, `bookingUrl`, `listingUrl`, `imageUrl`) are omitted or `null` when not provided by the business. `weeklyHours` is an array of parsed `{ day, opens, closes, closesNextDay }` windows when `openingHours` can be parsed in full.
+
+**Close matches.** Search ranks by words and by meaning. When no result contains any word of the `query` (as full-text search reads it: whole words, common words left out), every result was found by meaning alone, like a pho restaurant for "ramen". The `notice` then adds: No listing mentions “ramen”: these are the closest listings by meaning, not exact matches. Say so when you present them. The ranking and the results are unchanged (`SearchResultComposer.CloseMatchesOnly`). The website's `/search` says the same above its results.
 
 **When nothing matches (`alternatives`)**
 
@@ -132,7 +152,7 @@ Read-only (`readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true
 }
 ```
 
-`listing` has the same fields as a `search` result, sanitized the same way, with tracked links carrying the assistant's source. An id that is not a listing id, or a listing that was removed or is not published, returns an MCP tool error ("No published listing has this id…"). The call records no AI impression (the listing was counted when `search` returned it) and counts no demand.
+`listing` has the same fields as a `search` result, sanitized the same way, with tracked links carrying the assistant's source. An id that is not a listing id, or a listing that was removed or is not published, returns an MCP tool error ("No published listing has this id…"). The call records no AI impression (the listing was counted when `search` returned it) and counts no search words.
 
 ### `list_coverage`
 
@@ -143,6 +163,10 @@ Read-only (`readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true
 | Name | Type | Required | Description |
 |---|---|---|---|
 | `category` | string | no | Category slug, to count only that category's listings by city. An unknown slug returns a tool error. |
+| `countryCode` | string | no | Optional two-letter country code to filter counts and cities (e.g. `"DE"`, `"US"`). |
+| `city` | string | no | Optional substring filter for city names (e.g. `"Ber"`). |
+| `offset` | integer | no | City pagination offset (0 or greater). Defaults to 0. |
+| `limit` | integer | no | Maximum number of cities to return (1 to 100). Defaults to 50. |
 
 **Output (`structuredContent` and JSON text)**
 
@@ -180,6 +204,9 @@ Non-destructive (`readOnlyHint: false`, `destructiveHint: false`, `idempotentHin
 | `openingHours` | string | no | Opening hours as short text. |
 | `bookingUrl` | string | no | Direct booking or order link starting with `https://`. |
 | `priceUnit` | string | no | What the price is for: `one-time`, `hour`, `session`, `day`, `night`, `person`, `week`, `month` or `year`. Kept only with a price. |
+| `district` | string | no | Neighborhood or district within the city, e.g. `"Kreuzberg"`. |
+| `timeZone` | string | no | IANA time zone name, e.g. `"America/Chicago"` or `"Europe/Berlin"`. Leave out to detect from city and country. |
+| `useWebsiteImage` | boolean | no | Whether to fetch the main image (`og:image`) from `websiteUrl` in the background when saved. Defaults to `true`. |
 
 **Output**
 
@@ -187,7 +214,7 @@ Non-destructive (`readOnlyHint: false`, `destructiveHint: false`, `idempotentHin
 - `nextStep`: Guidance on what to tell or ask the user next.
 - `problems`: Present when `status` is `"needs_changes"`, listing `{ "field", "message" }` items.
 - `confirmUrl`, `expiresAt`: Present when `status` is `"ready"`.
-- `listingId`, `dashboardUrl`: Present when `status` is `"saved"`.
+- `listingId`, `dashboardUrl`, `unreadNotifications`: Present when `status` is `"saved"`.
 - `alreadyListed`: Present when published listings on TellTheAI already use the same business website (same domain; shared platforms such as Instagram are never matched). Up to 3 items with `businessName`, `title` and `listingUrl`. It is a warning only: the draft is still prepared. Pending or rejected listings are never shown.
 
 ### `submission_status`
@@ -215,7 +242,7 @@ Read-only (`readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true
 **Output**
 
 - `status`: `"ok"` or `"not_connected"`.
-- `nextStep`, `dashboardUrl`.
+- `nextStep`, `dashboardUrl`, `unreadNotifications` (when `"ok"`).
 - `listings`: newest first, each with `id`, `businessName`, `title`, `city`, `status` (`"published"`, `"in_review"` or `"rejected"`), `rejectionReason` (for a rejection only), `listingUrl` (once published) and `updatedAt`.
 
 ### `get_my_stats`
@@ -231,9 +258,39 @@ Read-only (`readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true
 **Output**
 
 - `status`: `"ok"`, `"not_connected"`, `"not_found"` (not one of the account's listings) or `"needs_changes"` (not an id).
-- `nextStep`, `dashboardUrl`, `days` (30), `from`, `to`.
-- `listings`: each with `id`, `title`, `status`, `total` and `bySource` (`aiImpressions`, `clicks`, `clickRate`, `pageViews`; by `source` such as `chatgpt` or `claude`), `websiteViews` and `websiteClicks` (directory visits not from an assistant's link).
+- `nextStep`, `dashboardUrl`, `days` (30), `from`, `to`, `unreadNotifications` (when `"ok"`).
+- `listings`: each with `id`, `title`, `status`, `total` and `bySource` (`aiImpressions`, `clicks`, `clickRate`, `pageViews`: views from the assistant's link or its chat site, such as chatgpt.com; by `source` such as `chatgpt` or `claude`), `websiteViews` and `websiteClicks` (directory visits not from an assistant), and `websiteViewsBySearchEngine` (the part of `websiteViews` that a search engine sent, by engine name such as `Google`; left out when there is none). The dashboard's stats API returns the same split as `website.searchEngines` (`engine`, `name`, `views`).
 - `total`: all listings together, when there is more than one.
+
+### `get_my_account`
+
+Read-only (`readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false`). Account tool. No inputs.
+
+**Output**
+
+- `status`: `"ok"` or `"not_connected"`.
+- `nextStep`, `dashboardUrl`.
+- `email`: The connected account's email address (when `"ok"`).
+- `listings`: `{ "published", "inReview", "rejected", "total" }` counts (when `"ok"`).
+- `unreadNotifications`: Count of unread listing review notifications (when `"ok"`).
+
+### `get_my_notifications`
+
+Read-only (`readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: false`, `openWorldHint: false`). Account tool. Returns recent listing review notifications (newest first). By default unread items returned are marked read; pass `markAsRead: false` to peek without changing read state.
+
+**Inputs**
+
+| Name | Type | Required | Description |
+|---|---|---|---|
+| `limit` | integer | no | Maximum number of notifications to return (1 to 25). Defaults to 10. |
+| `before` | string | no | Optional ISO-8601 timestamp cursor to fetch older notifications before this date. |
+| `markAsRead` | boolean | no | Whether to mark returned unread notifications as read. Defaults to `true`. |
+
+**Output**
+
+- `status`: `"ok"` or `"not_connected"`.
+- `nextStep`, `dashboardUrl`, `unreadRemaining` (when more than 10 were unread).
+- `notifications`: Each item has `id`, `kind` (`"listing_published"`, `"listing_rejected"`, `"listing_first_shown"`, when an assistant returned the listing for the first time, with `shownBy`, such as "ChatGPT", or `"listing_check_details"`, when the listing has not been changed or confirmed for 6 months and the person should confirm or edit it), `listingId`, `businessName`, `listingTitle`, `rejectionReason` (for rejections), `listingUrl` (when live), `editUrl` (for rejections and `listing_check_details`), `createdAt` and `read` (whether it had already been read before this call).
 
 ## Rate limits
 
